@@ -107,16 +107,37 @@ jobs:
           mem: 8192
           copyback: false
           prepare: |
-            # The quarterly package branch is behind the minimum Fcitx5 and
-            # LLVM versions of Cargo.toml [workspace.metadata.cpp].
+            set -ex
+            # Downloads fail now and then: a few attempts before giving up.
+            retry() {
+              for attempt in 1 2 3; do
+                "$@" && return 0
+                sleep 30
+              done
+              "$@"
+            }
             mkdir -p /usr/local/etc/pkg/repos
-            echo 'FreeBSD-ports: { url: "pkg+https://pkg.FreeBSD.org/${ABI}/latest" }' > /usr/local/etc/pkg/repos/FreeBSD.conf
-            pkg update -f
+            # The image's kernel module repository is of no use here, and its
+            # failure alone would fail `pkg update`.
+            echo 'FreeBSD-ports-kmods: { enabled: no }' > /usr/local/etc/pkg/repos/kmods.conf
+            # The quarterly package branch is behind the minimum Fcitx5 and
+            # LLVM versions of Cargo.toml [workspace.metadata.cpp]: this
+            # overrides the URL of the image's FreeBSD-ports repository.
+            # pkg.FreeBSD.org sends to a mirror chosen by location, which has
+            # failed every download ("Unknown HTTP error") without pkg trying
+            # another one: the named mirrors of its SRV record come next. The
+            # packages are signed (fingerprints in the base configuration), so
+            # plain HTTP verifies the same files.
+            for mirror in pkg+https://pkg.FreeBSD.org http://pkg0.nyi.freebsd.org http://pkg0.pao.freebsd.org http://pkg0.ovh.freebsd.org http://pkg0.tuk.freebsd.org http://pkg0.sjb.freebsd.org; do
+              echo "FreeBSD-ports: { url: \"$mirror/\${ABI}/latest\" }" > /usr/local/etc/pkg/repos/FreeBSD.conf
+              pkg update -f && break
+              sleep 10
+            done
             # Both compilers build against the system's libc++, which the
             # Fcitx5 package is built with.
             # noto-emoji is the colour emoji font the editor tests render with.
-            pkg install -y fcitx5 llvm22 gcc16 pkgconf git rustup-init libxkbcommon wayland noto-emoji
-            rustup-init -y --profile minimal
+            retry pkg install -y fcitx5 llvm22 gcc16 pkgconf git rustup-init libxkbcommon wayland noto-emoji
+            retry rustup-init -y --profile minimal
           run: |
             . "$HOME/.cargo/env"
             cargo test --workspace
