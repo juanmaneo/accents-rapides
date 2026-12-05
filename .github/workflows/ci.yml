@@ -23,7 +23,7 @@ jobs:
     name: Lint, test and coverage
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # The only system library needed at build time (pkg-config, for the
       # overlay's layer-shell stack); Wayland, X11 and Vulkan are dlopen'ed.
       # The editor and overlay tests render emoji with a colour emoji font.
@@ -43,7 +43,7 @@ jobs:
     name: Minimum supported Rust version
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # The only system library needed at build time (pkg-config, for the
       # overlay's layer-shell stack); Wayland, X11 and Vulkan are dlopen'ed.
       - name: Install libxkbcommon
@@ -79,7 +79,7 @@ jobs:
       - name: Install the C++ toolchain, Fcitx5 and rustup
         run: ${{ matrix.install }}
       - run: echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # `rustup show` installs the toolchain pinned in rust-toolchain.toml; the
       # Ubuntu rustup has no bare `rustup toolchain install`.
       - run: rustup show
@@ -99,7 +99,7 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # A FreeBSD VM (QEMU) on the Linux runner; the sources are copied in.
       - uses: vmactions/freebsd-vm@v1
         with:
@@ -147,7 +147,7 @@ jobs:
     name: Security audit
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       # `cargo xtask audit` installs missing tools itself; prebuilt binaries
